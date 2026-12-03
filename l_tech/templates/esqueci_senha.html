@@ -1,0 +1,163 @@
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Esqueci minha senha - L-Tech</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=102">
+
+    <style>
+        body.esqueci-senha-body {
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            box-sizing: border-box;
+            font-family: Arial, Helvetica, sans-serif;
+            background:
+                radial-gradient(circle at top left, #277fca 0%, transparent 40%),
+                linear-gradient(135deg, #08234a, #1261b5);
+        }
+
+        .esqueci-card {
+            width: 100%;
+            max-width: 430px;
+            padding: 40px;
+            box-sizing: border-box;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 22px;
+            background: rgba(255,255,255,0.12);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+            backdrop-filter: blur(15px);
+            text-align: center;
+        }
+
+        .esqueci-card h1 {
+            margin: 0 0 12px;
+            color: white;
+            font-size: 28px;
+        }
+
+        .esqueci-card p {
+            margin-bottom: 28px;
+            color: #dcecff;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .esqueci-card input {
+            width: 100%;
+            height: 48px;
+            padding: 0 15px;
+            margin-bottom: 18px;
+            box-sizing: border-box;
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 10px;
+            outline: none;
+            background: rgba(255,255,255,0.95);
+            color: #102f55;
+            font-size: 15px;
+        }
+
+        .esqueci-card input:focus {
+            border-color: #85c4ff;
+            box-shadow: 0 0 0 3px rgba(133,196,255,0.2);
+        }
+
+        .esqueci-card button {
+            width: 100%;
+            height: 48px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #3d9bea, #1261b5);
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .esqueci-card button:hover {
+            background: #277fca;
+            transform: translateY(-2px);
+        }
+
+        .esqueci-voltar {
+            display: inline-block;
+            margin-top: 24px;
+            color: #ffffff;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        .esqueci-voltar:hover {
+            text-decoration: underline;
+        }
+
+        .esqueci-mensagem {
+            margin-bottom: 18px;
+            padding: 12px;
+            border-radius: 9px;
+            background: rgba(255,255,255,0.15);
+            color: white;
+            font-size: 14px;
+        }
+
+        @media (max-width: 480px) {
+            .esqueci-card {
+                padding: 28px 22px;
+            }
+
+            .esqueci-card h1 {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+
+<body class="esqueci-senha-body">
+
+    <main class="esqueci-card">
+
+        <h1>Esqueci minha senha</h1>
+
+        <p>
+            Informe seu e-mail cadastrado para receber
+            o código de recuperação da sua conta.
+        </p>
+
+        {% with mensagens = get_flashed_messages(category_filter=["recuperacao"]) %}
+            {% for mensagem in mensagens %}
+                <div class="esqueci-mensagem">
+                    {{ mensagem }}
+                </div>
+            {% endfor %}
+        {% endwith %}
+
+        <form action="/esqueci-senha" method="POST">
+
+            <input
+                type="email"
+                name="email"
+                placeholder="Digite seu e-mail"
+                required
+            >
+
+            <button type="submit">
+                Continuar
+            </button>
+
+        </form>
+
+        <a href="/" class="esqueci-voltar">
+            Voltar para o login
+        </a>
+
+    </main>
+
+</body>
+</html>

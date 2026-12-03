@@ -1,0 +1,512 @@
+
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel - L-TECH</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=106">
+</head>
+
+<body class="painel-body">
+
+    {% include 'acessibilidade.html' %}
+    {% include 'sidebar.html' %}
+
+    <div class="painel-container">
+
+        <main class="conteudo-painel">
+
+            <div class="topo-painel">
+
+                <input
+                    type="search"
+                    id="pesquisa"
+                    placeholder="Pesquisar..."
+                    aria-label="Pesquisar"
+                >
+
+                <div class="icones-topo">
+
+                    <div class="perfil-container">
+
+                        <button
+                            type="button"
+                            class="perfil-btn"
+                            id="notificacaoBtn"
+                            aria-label="Abrir notificações"
+                        >
+                            🔔
+                            <small id="notificacaoContador">0</small>
+                        </button>
+
+                        <div class="perfil-menu" id="notificacaoMenu">
+
+                            <div class="perfil-cabecalho">
+                                <div class="perfil-dados">
+                                    <a href="#" id="tituloNotificacoes">
+                                        Notificações
+                                    </a>
+                                </div>
+                            </div>
+
+                            <div class="perfil-linha"></div>
+
+                            <div id="notificacaoLista">
+                                <a href="#" id="semNotificacao">
+                                    Nenhuma notificação.
+                                </a>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="perfil-container">
+
+                        <button
+                            type="button"
+                            class="perfil-btn"
+                            id="perfilBtn"
+                            aria-label="Abrir perfil"
+                        >
+                            👤
+                        </button>
+
+                        <div class="perfil-menu" id="perfilMenu">
+
+                            <div class="perfil-cabecalho">
+
+                                <div class="perfil-avatar">👤</div>
+
+                                <div class="perfil-dados">
+                                    <p>{{ session.get("usuario_nome", "Administrador") }}</p>
+                                    <p>{{ session.get("usuario_email", "admin@gmail.com") }}</p>
+                                </div>
+
+                            </div>
+
+                            <div class="perfil-linha"></div>
+
+                            <a href="/perfil">Meu Perfil</a>
+                            <a href="/logout">Sair</a>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <section class="top-vendas">
+
+                <h2>Top de vendas</h2>
+
+                <div class="produtos-top">
+
+                    <div class="produto-card">
+                        <div class="produto-emoji">📦</div>
+                    </div>
+
+                    <div class="produto-card">
+                        <div class="produto-emoji">🛒</div>
+                    </div>
+
+                    <div class="produto-card">
+                        <div class="produto-emoji">📱</div>
+                    </div>
+
+                    <div class="produto-card">
+                        <div class="produto-emoji">💻</div>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <section class="area-dados">
+
+                <div class="tabela-card">
+
+                    <table>
+
+                        <thead>
+                            <tr>
+                                <th>Produto</th>
+                                <th>Quantidade</th>
+                                <th>Valor</th>
+                                <th>Data</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            <tr>
+                                <td>Notebook DELL</td>
+                                <td>0</td>
+                                <td>R$ 4.000,00</td>
+                                <td>---</td>
+                            </tr>
+
+                            <tr>
+                                <td>Mouse Gamer</td>
+                                <td>0</td>
+                                <td>R$ 200,00</td>
+                                <td>---</td>
+                            </tr>
+
+                            <tr>
+                                <td>Monitor</td>
+                                <td>0</td>
+                                <td>R$ 150,00</td>
+                                <td>---</td>
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <div class="cards-info">
+
+                    <div class="info-card">
+                        <h3>Produtos cadastrados</h3>
+                        <strong>0</strong>
+                    </div>
+
+                    <div class="info-card">
+                        <h3>Estoque baixo</h3>
+                        <strong>0</strong>
+                    </div>
+
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
+
+    <div
+        id="painelAcessibilidade"
+        class="acessibilidade-flutuante"
+        role="region"
+        aria-label="Opções de acessibilidade"
+        hidden
+    >
+
+        <h3>Acessibilidade</h3>
+
+        <button type="button" id="aumentarTexto">
+            Aumentar texto +
+        </button>
+
+        <button type="button" id="diminuirTexto">
+            Diminuir texto −
+        </button>
+
+        <button type="button" id="alternarContraste">
+            Alto contraste
+        </button>
+
+        <button type="button" id="lerPagina">
+            Ler página 🔊
+        </button>
+
+        <button type="button" id="pararLeitura">
+            Parar leitura
+        </button>
+
+        <button type="button" id="fecharAcessibilidade">
+            Fechar ✕
+        </button>
+
+    </div>
+
+    <script>
+
+        const perfilBtn = document.getElementById("perfilBtn");
+        const perfilMenu = document.getElementById("perfilMenu");
+
+        const notificacaoBtn = document.getElementById("notificacaoBtn");
+        const notificacaoMenu = document.getElementById("notificacaoMenu");
+        const notificacaoLista = document.getElementById("notificacaoLista");
+        const notificacaoContador = document.getElementById("notificacaoContador");
+        const tituloNotificacoes = document.getElementById("tituloNotificacoes");
+
+        const abrirAcessibilidade = document.getElementById("abrirAcessibilidade");
+        const painelAcessibilidade = document.getElementById("painelAcessibilidade");
+
+        if (perfilBtn && perfilMenu) {
+
+            perfilBtn.addEventListener("click", function(event) {
+                event.stopPropagation();
+
+                perfilMenu.classList.toggle("aberto");
+
+                if (notificacaoMenu) {
+                    notificacaoMenu.classList.remove("aberto");
+                }
+            });
+
+        }
+
+        if (notificacaoBtn && notificacaoMenu) {
+
+            notificacaoBtn.addEventListener("click", function(event) {
+                event.stopPropagation();
+
+                notificacaoMenu.classList.toggle("aberto");
+
+                if (perfilMenu) {
+                    perfilMenu.classList.remove("aberto");
+                }
+
+                carregarNotificacoes();
+            });
+
+        }
+
+        if (tituloNotificacoes) {
+            tituloNotificacoes.addEventListener("click", function(event) {
+                event.preventDefault();
+            });
+        }
+
+        document.addEventListener("click", function(event) {
+
+            if (
+                perfilMenu &&
+                perfilBtn &&
+                !perfilMenu.contains(event.target) &&
+                !perfilBtn.contains(event.target)
+            ) {
+                perfilMenu.classList.remove("aberto");
+            }
+
+            if (
+                notificacaoMenu &&
+                notificacaoBtn &&
+                !notificacaoMenu.contains(event.target) &&
+                !notificacaoBtn.contains(event.target)
+            ) {
+                notificacaoMenu.classList.remove("aberto");
+            }
+
+        });
+
+        async function carregarNotificacoes() {
+
+            if (!notificacaoLista || !notificacaoContador) {
+                return;
+            }
+
+            try {
+
+                const resposta = await fetch("/notificacoes");
+
+                if (!resposta.ok) {
+                    throw new Error("Não foi possível carregar as notificações.");
+                }
+
+                const notificacoes = await resposta.json();
+
+                notificacaoLista.innerHTML = "";
+
+                notificacaoContador.textContent = notificacoes.length;
+
+                if (notificacoes.length === 0) {
+
+                    const mensagem = document.createElement("a");
+
+                    mensagem.href = "#";
+                    mensagem.textContent = "Nenhuma notificação.";
+
+                    mensagem.addEventListener("click", function(event) {
+                        event.preventDefault();
+                    });
+
+                    notificacaoLista.appendChild(mensagem);
+
+                    return;
+                }
+
+                notificacoes.forEach(function(notificacao) {
+
+                    const item = document.createElement("div");
+                    const mensagem = document.createElement("a");
+                    const botao = document.createElement("button");
+
+                    mensagem.href = "#";
+                    mensagem.textContent = notificacao.mensagem;
+
+                    mensagem.addEventListener("click", function(event) {
+                        event.preventDefault();
+                    });
+
+                    botao.type = "button";
+                    botao.textContent = "Concluir";
+
+                    botao.addEventListener("click", function() {
+                        concluirNotificacao(notificacao.idnotificacao);
+                    });
+
+                    item.appendChild(mensagem);
+                    item.appendChild(botao);
+
+                    notificacaoLista.appendChild(item);
+
+                });
+
+            } catch (erro) {
+
+                console.error("Erro ao carregar notificações:", erro);
+
+            }
+
+        }
+
+        async function concluirNotificacao(id) {
+
+            try {
+
+                const resposta = await fetch(
+                    "/notificacoes/concluir/" + encodeURIComponent(id),
+                    {
+                        method: "POST"
+                    }
+                );
+
+                if (!resposta.ok) {
+                    throw new Error("Não foi possível concluir a notificação.");
+                }
+
+                await carregarNotificacoes();
+
+            } catch (erro) {
+
+                console.error("Erro ao concluir notificação:", erro);
+
+            }
+
+        }
+
+        if (abrirAcessibilidade && painelAcessibilidade) {
+
+            abrirAcessibilidade.addEventListener("click", function(event) {
+
+                event.preventDefault();
+                event.stopPropagation();
+
+                painelAcessibilidade.hidden = !painelAcessibilidade.hidden;
+
+                if (perfilMenu) {
+                    perfilMenu.classList.remove("aberto");
+                }
+
+                if (notificacaoMenu) {
+                    notificacaoMenu.classList.remove("aberto");
+                }
+
+            });
+
+        }
+
+        const fecharAcessibilidade = document.getElementById("fecharAcessibilidade");
+
+        if (fecharAcessibilidade && painelAcessibilidade) {
+
+            fecharAcessibilidade.addEventListener("click", function() {
+                painelAcessibilidade.hidden = true;
+            });
+
+        }
+
+        let tamanhoTexto = 16;
+
+        const aumentarTexto = document.getElementById("aumentarTexto");
+        const diminuirTexto = document.getElementById("diminuirTexto");
+
+        if (aumentarTexto) {
+
+            aumentarTexto.addEventListener("click", function() {
+
+                tamanhoTexto = Math.min(tamanhoTexto + 2, 28);
+
+                document.documentElement.style.fontSize = tamanhoTexto + "px";
+
+            });
+
+        }
+
+        if (diminuirTexto) {
+
+            diminuirTexto.addEventListener("click", function() {
+
+                tamanhoTexto = Math.max(tamanhoTexto - 2, 12);
+
+                document.documentElement.style.fontSize = tamanhoTexto + "px";
+
+            });
+
+        }
+
+        const alternarContraste = document.getElementById("alternarContraste");
+
+        if (alternarContraste) {
+
+            alternarContraste.addEventListener("click", function() {
+                document.body.classList.toggle("alto-contraste");
+            });
+
+        }
+
+        const lerPagina = document.getElementById("lerPagina");
+
+        if (lerPagina) {
+
+            lerPagina.addEventListener("click", function() {
+
+                if (!("speechSynthesis" in window)) {
+                    alert("A leitura em voz alta não é compatível com este navegador.");
+                    return;
+                }
+
+                window.speechSynthesis.cancel();
+
+                const texto = document.querySelector("main")?.innerText || document.body.innerText;
+
+                const leitura = new SpeechSynthesisUtterance(texto);
+
+                leitura.lang = "pt-BR";
+
+                window.speechSynthesis.speak(leitura);
+
+            });
+
+        }
+
+        const pararLeitura = document.getElementById("pararLeitura");
+
+        if (pararLeitura) {
+
+            pararLeitura.addEventListener("click", function() {
+
+                if ("speechSynthesis" in window) {
+                    window.speechSynthesis.cancel();
+                }
+
+            });
+
+        }
+
+        carregarNotificacoes();
+
+    </script>
+
+</body>
+</html>

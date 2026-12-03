@@ -1,0 +1,168 @@
+
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verificar código - L-Tech</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=104">
+
+    <style>
+        body.verificar-body {
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: Arial, Helvetica, sans-serif;
+            background:
+                radial-gradient(circle at top left, #277fca 0%, transparent 40%),
+                linear-gradient(135deg, #08234a, #1261b5);
+        }
+
+        .verificar-card {
+            width: 100%;
+            max-width: 430px;
+            padding: 40px;
+            box-sizing: border-box;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 22px;
+            background: rgba(255,255,255,0.12);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+            backdrop-filter: blur(15px);
+            text-align: center;
+        }
+
+        .verificar-card h1 {
+            margin: 0 0 15px;
+            color: white;
+            font-size: 29px;
+        }
+
+        .verificar-card p {
+            margin-bottom: 28px;
+            color: #dcecff;
+            font-size: 15px;
+            line-height: 1.6;
+        }
+
+        .verificar-card input {
+            width: 100%;
+            height: 52px;
+            padding: 0 15px;
+            margin-bottom: 18px;
+            box-sizing: border-box;
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 10px;
+            outline: none;
+            background: rgba(255,255,255,0.95);
+            color: #102f55;
+            font-size: 20px;
+            text-align: center;
+            letter-spacing: 8px;
+        }
+
+        .verificar-card input:focus {
+            border-color: #85c4ff;
+            box-shadow: 0 0 0 3px rgba(133,196,255,0.2);
+        }
+
+        .verificar-card button {
+            width: 100%;
+            height: 48px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #3d9bea, #1261b5);
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .verificar-card button:hover {
+            background: #277fca;
+            transform: translateY(-2px);
+        }
+
+        .verificar-voltar {
+            display: inline-block;
+            margin-top: 24px;
+            color: white;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        .verificar-voltar:hover {
+            text-decoration: underline;
+        }
+
+        .verificar-mensagem {
+            margin-bottom: 18px;
+            padding: 12px;
+            border-radius: 9px;
+            background: rgba(255,255,255,0.15);
+            color: white;
+            font-size: 14px;
+        }
+
+        @media (max-width: 480px) {
+            .verificar-card {
+                padding: 28px 22px;
+            }
+
+            .verificar-card h1 {
+                font-size: 25px;
+            }
+        }
+    </style>
+</head>
+
+<body class="verificar-body">
+
+    <main class="verificar-card">
+
+        <h1>Verificar código</h1>
+
+        <p>Digite o código enviado para seu e-mail:</p>
+
+        {% with mensagens = get_flashed_messages(category_filter=["recuperacao"]) %}
+            {% for mensagem in mensagens %}
+                <div class="verificar-mensagem">
+                    {{ mensagem }}
+                </div>
+            {% endfor %}
+        {% endwith %}
+
+        <form action="/verificar-codigo" method="POST">
+
+            <input
+                type="text"
+                name="codigo"
+                placeholder="000000"
+                maxlength="6"
+                minlength="6"
+                pattern="[0-9]{6}"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                required
+            >
+
+            <button type="submit">
+                Verificar código
+            </button>
+
+        </form>
+
+        <a href="/esqueci-senha" class="verificar-voltar">
+            Voltar
+        </a>
+
+    </main>
+
+</body>
+</html>

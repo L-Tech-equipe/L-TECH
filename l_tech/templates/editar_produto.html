@@ -1,0 +1,81 @@
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editar Produto | L-TECH</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body class="editar-produto-body">
+
+    {% include 'acessibilidade.html' %}
+
+    <main class="conteudo-principal">
+        <div class="container">
+
+            <h1>Editar Produto</h1>
+
+            <form method="POST" class="formulario-produto">
+
+                <div class="campo">
+                    <label for="nome">Nome</label>
+                    <input
+                        type="text"
+                        id="nome"
+                        name="nome"
+                        value="{{ produto.nome }}"
+                        required
+                    >
+                </div>
+
+                <div class="campo">
+                    <label for="preco">Preço</label>
+                    <input
+                        type="number"
+                        id="preco"
+                        name="preco"
+                        step="0.01"
+                        min="0"
+                        value="{{ produto.preco }}"
+                        required
+                    >
+                </div>
+
+                <div class="campo">
+                    <label for="estoque">Estoque</label>
+                    <input
+                        type="number"
+                        id="estoque"
+                        name="estoque"
+                        min="0"
+                        value="{{ produto.estoqueatual }}"
+                        required
+                    >
+                </div>
+
+                <div class="campo">
+                    <label for="validade">Validade</label>
+                    <input
+                        type="date"
+                        id="validade"
+                        name="validade"
+                        value="{{ produto.datasaida.strftime('%Y-%m-%d') if produto.datasaida else '' }}"
+                    >
+                </div>
+
+                <div class="botoes-formulario">
+                    <button type="submit" class="btn-salvar">
+                        Salvar alterações
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+    </main>
+
+</body>
+</html>

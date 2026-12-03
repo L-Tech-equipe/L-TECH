@@ -1,0 +1,394 @@
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agenda - L-Tech</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+{% include 'acessibilidade.html' %}
+<body class="agenda-body">
+    {% include 'sidebar.html' %}
+
+    <div class="agenda-container">
+        <main class="agenda-conteudo">
+            <section class="calendario-area">
+                <div class="cabecalho-agenda">
+                    <div class="mes">
+                        <h1 id="mes-titulo">ABR</h1>
+                        <span id="ano-titulo">2026</span>
+                    </div>
+
+                    <textarea id="notas-principais" placeholder="Notas"></textarea>
+                </div>
+
+                <div class="dias-semana">
+                    <span>Seg</span>
+                    <span>Ter</span>
+                    <span>Qua</span>
+                    <span>Qui</span>
+                    <span>Sex</span>
+                    <span>Sáb</span>
+                    <span>Dom</span>
+                </div>
+
+                <div class="calendario-grid" id="calendario-grid"></div>
+            </section>
+
+            <aside class="anotacoes-area">
+                <div class="anotacoes-card">
+                    <h2>Anotações</h2>
+                    <textarea id="anotacoes" aria-label="Anotações"></textarea>
+                </div>
+
+                <div class="prioridade-card">
+                    <h2>Prioridade do Mês</h2>
+                    <div id="lista-prioridades"></div>
+                </div>
+            </aside>
+        </main>
+    </div>
+
+<script>
+const meses = [
+    "JAN", "FEV", "MAR", "ABR", "MAI", "JUN",
+    "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"
+];
+
+let dataAtual = new Date(2026, 3, 1);
+let eventos = [];
+let prioridades = [];
+let temporizadorNotas;
+
+const grade = document.getElementById("calendario-grid");
+const tituloMes = document.getElementById("mes-titulo");
+const tituloAno = document.getElementById("ano-titulo");
+const notasPrincipais = document.getElementById("notas-principais");
+const anotacoes = document.getElementById("anotacoes");
+const listaPrioridades = document.getElementById("lista-prioridades");
+
+function dataISO(ano, mes, dia) {
+    return `${ano}-${String(mes + 1).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
+}
+
+function escapar(texto) {
+    return String(texto ?? "").replace(/[&<>"']/g, caractere => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[caractere]);
+}
+
+async function requisicao(url, opcoes = {}) {
+    const resposta = await fetch(url, {
+        ...opcoes,
+        headers: {
+            "Content-Type": "application/json",
+            ...(opcoes.headers || {})
+        }
+    });
+
+    const resultado = await resposta.json();
+
+    if (!resposta.ok) {
+        throw new Error(resultado.erro || resultado.mensagem || "Não foi possível concluir a operação.");
+    }
+
+    return resultado;
+}
+
+async function carregarEventos() {
+    const mes = `${dataAtual.getFullYear()}-${String(dataAtual.getMonth() + 1).padStart(2, "0")}`;
+
+    eventos = await requisicao(`/agenda/api/eventos?mes=${mes}`);
+    desenharCalendario();
+}
+
+function desenharCalendario() {
+    const ano = dataAtual.getFullYear();
+    const mes = dataAtual.getMonth();
+
+    tituloMes.textContent = meses[mes];
+    tituloAno.textContent = ano;
+    grade.replaceChildren();
+
+    const primeiroDia = new Date(ano, mes, 1);
+    const deslocamento = (primeiroDia.getDay() + 6) % 7;
+    const totalDias = new Date(ano, mes + 1, 0).getDate();
+
+    for (let i = 0; i < deslocamento; i++) {
+        const vazio = document.createElement("div");
+        vazio.setAttribute("aria-hidden", "true");
+        grade.appendChild(vazio);
+    }
+
+    for (let dia = 1; dia <= totalDias; dia++) {
+        const data = dataISO(ano, mes, dia);
+        const celula = document.createElement("div");
+        const numero = document.createElement("span");
+
+        numero.textContent = String(dia).padStart(2, "0");
+        celula.appendChild(numero);
+        celula.classList.add("dia-agenda-funcional");
+        celula.tabIndex = 0;
+        celula.setAttribute("role", "button");
+        celula.setAttribute("aria-label", `Dia ${dia}. Clique para gerenciar compromissos.`);
+
+        const doDia = eventos.filter(evento =>
+            String(evento.data_evento).slice(0, 10) === data
+        );
+
+        if (doDia.length) {
+            const indicador = document.createElement("span");
+            indicador.textContent = ` · ${doDia.length} compromisso(s)`;
+            indicador.style.cssText = "display:block;font-size:11px;overflow:hidden;";
+            celula.appendChild(indicador);
+            celula.title = doDia.map(e => e.titulo).join(", ");
+        }
+
+        celula.addEventListener("click", () => gerenciarDia(data));
+        celula.addEventListener("keydown", evento => {
+            if (evento.key === "Enter" || evento.key === " ") {
+                evento.preventDefault();
+                gerenciarDia(data);
+            }
+        });
+
+        grade.appendChild(celula);
+    }
+
+    while (grade.children.length < 35) {
+        const vazio = document.createElement("div");
+        vazio.setAttribute("aria-hidden", "true");
+        grade.appendChild(vazio);
+    }
+}
+
+async function gerenciarDia(data) {
+    const doDia = eventos.filter(evento =>
+        String(evento.data_evento).slice(0, 10) === data
+    );
+
+    let escolha = "novo";
+
+    if (doDia.length) {
+        const lista = doDia.map((evento, indice) =>
+            `${indice + 1}. ${evento.titulo}`
+        ).join("\n");
+
+        escolha = prompt(
+            `Compromissos de ${data}:\n${lista}\n\nDigite o número para editar, E seguido do número para excluir, ou N para novo compromisso:`,
+            "N"
+        );
+
+        if (escolha === null) return;
+
+        escolha = escolha.trim().toUpperCase();
+
+        if (escolha.startsWith("E")) {
+            const indice = Number(escolha.slice(1)) - 1;
+            const selecionado = doDia[indice];
+
+            if (!selecionado) {
+                alert("Número de compromisso inválido.");
+                return;
+            }
+
+            if (!confirm(`Deseja excluir "${selecionado.titulo}"?`)) return;
+
+            try {
+                await requisicao(`/agenda/deletar/${selecionado.id ?? selecionado.idagenda}`, {
+                    method: "POST",
+                    body: JSON.stringify({})
+                });
+                await carregarEventos();
+            } catch (erro) {
+                alert(erro.message);
+            }
+            return;
+        }
+
+        if (escolha !== "N") {
+            const selecionado = doDia[Number(escolha) - 1];
+
+            if (!selecionado) {
+                alert("Opção inválida.");
+                return;
+            }
+
+            const titulo = prompt("Título do compromisso:", selecionado.titulo);
+            if (titulo === null) return;
+
+            const descricao = prompt("Descrição:", selecionado.descricao || "");
+            if (descricao === null) return;
+
+            try {
+                await requisicao(`/agenda/editar/${selecionado.idagenda}`, {
+                    method: "POST",
+                    body: JSON.stringify({
+                        titulo,
+                        descricao,
+                        data
+                    })
+                });
+                await carregarEventos();
+            } catch (erro) {
+                alert(erro.message);
+            }
+            return;
+        }
+    }
+
+    const titulo = prompt("Título do compromisso:");
+    if (titulo === null || !titulo.trim()) return;
+
+    const descricao = prompt("Descrição do compromisso:", "");
+    if (descricao === null) return;
+
+    try {
+        await requisicao("/agenda/salvar", {
+            method: "POST",
+            body: JSON.stringify({
+                titulo: titulo.trim(),
+                descricao: descricao.trim(),
+                data
+            })
+        });
+
+        await carregarEventos();
+    } catch (erro) {
+        alert(erro.message);
+    }
+}
+
+async function carregarNotas() {
+    try {
+        const resultado = await requisicao("/agenda/api/notas");
+        notasPrincipais.value = resultado.conteudo || "";
+        anotacoes.value = resultado.conteudo || "";
+    } catch (erro) {
+        alert("Não foi possível carregar as anotações: " + erro.message);
+    }
+}
+
+async function salvarNotas(conteudo) {
+    try {
+        await requisicao("/agenda/api/notas", {
+            method: "POST",
+            body: JSON.stringify({ conteudo })
+        });
+    } catch (erro) {
+        alert("Não foi possível salvar as anotações: " + erro.message);
+    }
+}
+
+function agendarSalvamentoNotas(origem) {
+    clearTimeout(temporizadorNotas);
+
+    temporizadorNotas = setTimeout(() => {
+        salvarNotas(origem.value);
+    }, 600);
+}
+
+notasPrincipais.addEventListener("input", () => {
+    anotacoes.value = notasPrincipais.value;
+    agendarSalvamentoNotas(notasPrincipais);
+});
+
+anotacoes.addEventListener("input", () => {
+    notasPrincipais.value = anotacoes.value;
+    agendarSalvamentoNotas(anotacoes);
+});
+
+async function carregarPrioridades() {
+    prioridades = await requisicao("/agenda/api/prioridades");
+    desenharPrioridades();
+}
+
+function desenharPrioridades() {
+    listaPrioridades.replaceChildren();
+
+    prioridades.forEach(prioridade => {
+        const linha = document.createElement("label");
+        const caixa = document.createElement("input");
+        const texto = document.createElement("span");
+        const excluir = document.createElement("button");
+
+        caixa.type = "checkbox";
+        caixa.checked = Boolean(prioridade.concluida);
+        caixa.setAttribute("aria-label", prioridade.descricao);
+
+        texto.textContent = prioridade.descricao;
+        texto.style.cssText = "overflow-wrap:anywhere;";
+
+        excluir.type = "button";
+        excluir.textContent = "×";
+        excluir.title = "Excluir prioridade";
+        excluir.setAttribute("aria-label", "Excluir " + prioridade.descricao);
+
+        linha.append(caixa, texto, excluir);
+
+        caixa.addEventListener("change", async () => {
+            try {
+                await requisicao(`/agenda/api/prioridades/${prioridade.id}`, {
+                    method: "PATCH",
+                    body: JSON.stringify({ concluida: caixa.checked })
+                });
+                prioridade.concluida = caixa.checked;
+            } catch (erro) {
+                caixa.checked = !caixa.checked;
+                alert(erro.message);
+            }
+        });
+
+        excluir.addEventListener("click", async () => {
+            if (!confirm("Excluir esta prioridade?")) return;
+
+            try {
+                await requisicao(`/agenda/api/prioridades/${prioridade.id}`, {
+                    method: "DELETE"
+                });
+                await carregarPrioridades();
+            } catch (erro) {
+                alert(erro.message);
+            }
+        });
+
+        listaPrioridades.appendChild(linha);
+    });
+}
+
+document.querySelector(".prioridade-card h2").addEventListener("click", async () => {
+    const descricao = prompt("Digite uma nova prioridade do mês:");
+    if (descricao === null || !descricao.trim()) return;
+
+    try {
+        await requisicao("/agenda/api/prioridades", {
+            method: "POST",
+            body: JSON.stringify({ descricao: descricao.trim() })
+        });
+        await carregarPrioridades();
+    } catch (erro) {
+        alert(erro.message);
+    }
+});
+
+async function iniciarAgenda() {
+    try {
+        await Promise.all([
+            carregarEventos(),
+            carregarNotas(),
+            carregarPrioridades()
+        ]);
+    } catch (erro) {
+        alert("Erro ao carregar a agenda: " + erro.message);
+    }
+}
+
+iniciarAgenda();
+</script>
+</body>
+</html>

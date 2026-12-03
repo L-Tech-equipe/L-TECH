@@ -1,0 +1,246 @@
+
+<button type="button" id="abrirAcessibilidade"
+        class="botao-acessibilidade"
+        aria-label="Abrir acessibilidade"
+        aria-controls="painelAcessibilidade"
+        aria-expanded="false">
+    <span aria-hidden="true">♿</span>
+    <span>Acessibilidade</span>
+</button>
+
+<div id="painelAcessibilidade"
+     class="painel-acessibilidade"
+     aria-label="Opções de acessibilidade"
+     hidden>
+
+    <div class="cabecalho-acessibilidade">
+        <div>
+            <h2>Acessibilidade</h2>
+            <p>Personalize sua experiência</p>
+        </div>
+
+        <button type="button" id="fecharAcessibilidade"
+                class="fechar-acessibilidade"
+                aria-label="Fechar painel">
+            ✕
+        </button>
+    </div>
+
+    <div class="opcoes-acessibilidade">
+
+        <button type="button" id="aumentarTexto"
+                class="opcao-acessibilidade">
+            <span class="icone-opcao">A+</span>
+            <span>Aumentar texto</span>
+        </button>
+
+        <button type="button" id="diminuirTexto"
+                class="opcao-acessibilidade">
+            <span class="icone-opcao">A−</span>
+            <span>Diminuir texto</span>
+        </button>
+
+        <button type="button" id="alternarContraste"
+                class="opcao-acessibilidade"
+                aria-pressed="false">
+            <span class="icone-opcao">◐</span>
+            <span>Alto contraste</span>
+        </button>
+
+        <button type="button" id="alternarEscuro"
+                class="opcao-acessibilidade"
+                aria-pressed="false">
+            <span class="icone-opcao">☾</span>
+            <span>Modo escuro</span>
+        </button>
+
+        <button type="button" id="lerPagina"
+                class="opcao-acessibilidade">
+            <span class="icone-opcao">🔊</span>
+            <span>Ler página</span>
+        </button>
+
+        <button type="button" id="pararLeitura"
+                class="opcao-acessibilidade">
+            <span class="icone-opcao">■</span>
+            <span>Parar leitura</span>
+        </button>
+
+        <button type="button" id="restaurarAcessibilidade"
+                class="opcao-acessibilidade">
+            <span class="icone-opcao">↺</span>
+            <span>Restaurar padrão</span>
+        </button>
+
+    </div>
+
+    <p id="status-acessibilidade"
+       class="status-acessibilidade"
+       role="status"
+       aria-live="polite"></p>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const abrir = document.getElementById("abrirAcessibilidade");
+    const fechar = document.getElementById("fecharAcessibilidade");
+    const painel = document.getElementById("painelAcessibilidade");
+
+    const aumentar = document.getElementById("aumentarTexto");
+    const diminuir = document.getElementById("diminuirTexto");
+
+    const contraste = document.getElementById("alternarContraste");
+    const escuro = document.getElementById("alternarEscuro");
+
+    const ler = document.getElementById("lerPagina");
+    const parar = document.getElementById("pararLeitura");
+    const restaurar = document.getElementById("restaurarAcessibilidade");
+
+    const status = document.getElementById("status-acessibilidade");
+
+    let tamanhoTexto = 100;
+
+    function informar(mensagem) {
+        status.textContent = mensagem;
+    }
+
+    function atualizarTamanho() {
+        document.documentElement.style.fontSize = tamanhoTexto + "%";
+    }
+
+    function abrirPainel() {
+        painel.hidden = false;
+        abrir.setAttribute("aria-expanded", "true");
+        fechar.focus();
+    }
+
+    function fecharPainel() {
+        painel.hidden = true;
+        abrir.setAttribute("aria-expanded", "false");
+        abrir.focus();
+    }
+
+    abrir.addEventListener("click", abrirPainel);
+    fechar.addEventListener("click", fecharPainel);
+
+    document.addEventListener("keydown", function (evento) {
+        if (evento.key === "Escape" && !painel.hidden) {
+            fecharPainel();
+        }
+    });
+
+    aumentar.addEventListener("click", function () {
+        if (tamanhoTexto < 150) {
+            tamanhoTexto = Math.min(tamanhoTexto + 10, 150);
+            atualizarTamanho();
+            informar("Tamanho do texto aumentado.");
+        } else {
+            informar("Tamanho máximo atingido.");
+        }
+    });
+
+    diminuir.addEventListener("click", function () {
+        if (tamanhoTexto > 80) {
+            tamanhoTexto = Math.max(tamanhoTexto - 10, 80);
+            atualizarTamanho();
+            informar("Tamanho do texto diminuído.");
+        } else {
+            informar("Tamanho mínimo atingido.");
+        }
+    });
+
+    contraste.addEventListener("click", function () {
+        const ativo = document.body.classList.toggle("alto-contraste");
+
+        contraste.setAttribute("aria-pressed", String(ativo));
+
+        informar(ativo
+            ? "Alto contraste ativado."
+            : "Alto contraste desativado.");
+    });
+
+    escuro.addEventListener("click", function () {
+        const ativo = document.body.classList.toggle("modo-escuro");
+
+        escuro.setAttribute("aria-pressed", String(ativo));
+
+        informar(ativo
+            ? "Modo escuro ativado."
+            : "Modo escuro desativado.");
+    });
+
+    ler.addEventListener("click", function () {
+
+        if (!("speechSynthesis" in window)) {
+            informar("Seu navegador não suporta leitura em voz alta.");
+            return;
+        }
+
+        window.speechSynthesis.cancel();
+
+        const conteudo = document.querySelector("main") || document.body;
+        const copia = conteudo.cloneNode(true);
+
+        copia.querySelectorAll(
+            "#painelAcessibilidade, #abrirAcessibilidade, script, style, button"
+        ).forEach(function (elemento) {
+            elemento.remove();
+        });
+
+        const texto = copia.innerText.trim();
+
+        if (!texto) {
+            informar("Não foi encontrado texto para leitura.");
+            return;
+        }
+
+        const leitura = new SpeechSynthesisUtterance(texto);
+
+        leitura.lang = "pt-BR";
+        leitura.rate = 1;
+        leitura.pitch = 1;
+
+        leitura.onstart = function () {
+            informar("Leitura iniciada.");
+        };
+
+        leitura.onend = function () {
+            informar("Leitura concluída.");
+        };
+
+        leitura.onerror = function () {
+            informar("Não foi possível realizar a leitura.");
+        };
+
+        window.speechSynthesis.speak(leitura);
+    });
+
+    parar.addEventListener("click", function () {
+        if ("speechSynthesis" in window) {
+            window.speechSynthesis.cancel();
+            informar("Leitura interrompida.");
+        } else {
+            informar("Leitura em voz alta não disponível.");
+        }
+    });
+
+    restaurar.addEventListener("click", function () {
+
+        tamanhoTexto = 100;
+        atualizarTamanho();
+
+        document.body.classList.remove("alto-contraste", "modo-escuro");
+
+        contraste.setAttribute("aria-pressed", "false");
+        escuro.setAttribute("aria-pressed", "false");
+
+        if ("speechSynthesis" in window) {
+            window.speechSynthesis.cancel();
+        }
+
+        informar("Configurações de acessibilidade restauradas.");
+    });
+
+});
+</script>
